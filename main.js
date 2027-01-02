@@ -383,6 +383,8 @@
       prompt: 'How can we help?' }
   };
 
+  Object.keys(TYPES).forEach(function (k) { TYPES[k].key = k; });
+
   function currentType() {
     var r = form.querySelector('input[name="Enquiry type"]:checked');
     return r ? r.getAttribute('data-type') : null;
@@ -540,7 +542,7 @@
 
   var SENT_KEY = 'nanomed-enquiry-sent';
   function showSent(data, cfg, quiet) {
-    try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ at: Date.now(), data: data, type: currentType() })); } catch (e) {}
+    if (!quiet) { try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ at: Date.now(), data: data, type: cfg.key })); } catch (e) {} }
     sent.querySelector('.ref').textContent = data.Reference;
     sent.querySelector('.owner-line').textContent = cfg.first + ' will reply to ' + data.email + '. We aim to reply within two business days.';
     var dl = sent.querySelector('.enq-summary');
@@ -552,6 +554,7 @@
       var dd = document.createElement('dd'); dd.textContent = row[1];
       div.appendChild(dt); div.appendChild(dd); dl.appendChild(div);
     });
+    readers.forEach(function (li) { li.classList.toggle('owner', li.getAttribute('data-owns').split(' ').indexOf(cfg.key) !== -1); });
     form.hidden = true;
     sent.hidden = false;
     if (quiet) return;
@@ -602,7 +605,7 @@
     data['message'] = val('message');
 
     // Spam trap: bots tick the hidden box. Pretend it worked and send nothing.
-    if (form.elements.botcheck.checked) { showSent(data, cfg); clearDraft(); form.reset(); applyType(); return; }
+    if (form.elements.botcheck.checked) { clearDraft(); form.reset(); applyType(); showSent(data, cfg); return; }
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Sending\u2026';
@@ -616,7 +619,7 @@
     }).then(function (r) {
       return r.json().then(function (j) { return r.ok && j && j.success; });
     }).then(function (ok) {
-      if (ok) { showSent(data, cfg); clearDraft(); form.reset(); applyType(); emailHint.hidden = true; } else throw new Error('not sent');
+      if (ok) { clearDraft(); form.reset(); applyType(); emailHint.hidden = true; showSent(data, cfg); } else throw new Error('not sent');
     }).catch(function (err) {
       errBox.innerHTML = '';
       var msgText = (err && err.name === 'AbortError')

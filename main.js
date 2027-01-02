@@ -16,6 +16,16 @@
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     toggle.textContent = open ? 'Close' : 'Menu';
   });
+  function closeMenu() {
+    if (!nav.classList.contains('open')) return;
+    nav.classList.remove('open');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.textContent = 'Menu';
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+  document.addEventListener('click', function (e) { if (!nav.contains(e.target) && !toggle.contains(e.target)) closeMenu(); });
+  window.addEventListener('hashchange', closeMenu);
+  window.addEventListener('popstate', closeMenu);
   nav.addEventListener('click', function (e) {
     if (e.target.tagName === 'A' && nav.classList.contains('open')) {
       nav.classList.remove('open');
@@ -56,6 +66,7 @@
   /* Team bios in a dialog, so the grid itself stays perfectly regular */
   var dialog = document.querySelector('.bio-dialog');
   var lastBtn = null;
+  var openedAt = 0;
   document.querySelectorAll('.bio-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var person = btn.closest('.person');
@@ -64,13 +75,25 @@
       dialog.querySelector('.bio-avatar').innerHTML = person.querySelector('.avatar').outerHTML;
       dialog.querySelector('.bio-body').innerHTML = person.querySelector('.bio').innerHTML;
       lastBtn = btn;
+      openedAt = Date.now();
+      document.documentElement.classList.add('dialog-open');
+      try { history.pushState({ nmBio: true }, ''); } catch (e) {}
       if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
     });
   });
   if (dialog) {
     dialog.querySelector('.bio-close').addEventListener('click', function () { dialog.close(); });
-    dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
-    dialog.addEventListener('close', function () { if (lastBtn) lastBtn.focus(); });
+    dialog.addEventListener('click', function (e) { if (e.target === dialog && Date.now() - openedAt > 400) dialog.close(); });
+    var closingFromBack = false;
+    dialog.addEventListener('close', function () {
+      document.documentElement.classList.remove('dialog-open');
+      if (!closingFromBack && history.state && history.state.nmBio) history.back();
+      closingFromBack = false;
+      if (lastBtn) lastBtn.focus({ preventScroll: true });
+    });
+    window.addEventListener('popstate', function () {
+      if (dialog.open) { closingFromBack = true; dialog.close(); }
+    });
   }
 
   /* ---------- Tumour targeting animation ---------- */
@@ -324,4 +347,305 @@
     new IntersectionObserver(function (en) { visible = en[0].isIntersecting; sync(); }, { threshold: 0.15 }).observe(svg);
   } else { visible = true; sync(); }
   sync();
+})();
+
+/* Enquiry form: tailors fields to the enquiry type, names who will reply, and sends via Web3Forms */
+(function () {
+  'use strict';
+  var form = document.getElementById('enquiry');
+  if (!form) return;
+  var sent = document.getElementById('enq-sent');
+  var errBox = document.getElementById('enq-error');
+  var submitBtn = form.querySelector('button[type="submit"]');
+  var readers = document.querySelectorAll('.reader-list li');
+  var orgInput = document.getElementById('f-org');
+  var orgLabel = form.querySelector('.org-label');
+  var orgOpt = form.querySelector('.org-opt');
+  var msg = document.getElementById('f-msg');
+  var ENDPOINT = 'https://api.web3forms.com/submit';
+  var DRAFT_KEY = 'nanomed-enquiry-draft';
+  var emailInput = document.getElementById('f-email');
+  var emailHint = document.getElementById('email-hint');
+  var orgErr = document.getElementById('err-org');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  form.noValidate = true;
+
+  var TYPES = {
+    partnering: { subject: 'Partnering enquiry', owner: 'Dr Minoo Moghaddam', first: 'Minoo', org: 'Organisation', orgRequired: true,
+      prompt: 'Tell us about your interest, for example the therapeutic area, your stage of development and the kind of arrangement you have in mind.' },
+    research: { subject: 'Research collaboration enquiry', owner: 'Professor Ross Smith', first: 'Ross', org: 'Institution', orgRequired: true,
+      prompt: 'Briefly describe the research question and what you would like to explore together.' },
+    investment: { subject: 'Investment enquiry', owner: 'Ariya Iwato', first: 'Ariya', org: 'Fund or organisation', orgRequired: false,
+      prompt: 'Tell us a little about yourself and what you would like to discuss.' },
+    media: { subject: 'Media enquiry', owner: 'Dr Minoo Moghaddam', first: 'Minoo', org: 'Publication or outlet', orgRequired: true,
+      prompt: 'What is the story, and when is your deadline?' },
+    other: { subject: 'General enquiry', owner: 'Dr Minoo Moghaddam', first: 'Minoo', org: 'Organisation', orgRequired: false,
+      prompt: 'How can we help?' }
+  };
+
+  function currentType() {
+    var r = form.querySelector('input[name="Enquiry type"]:checked');
+    return r ? r.getAttribute('data-type') : null;
+  }
+
+  function applyType() {
+    var key = currentType();
+    var cfg = key ? TYPES[key] : null;
+    form.querySelectorAll('[data-show]').forEach(function (el) {
+      el.hidden = !key || el.getAttribute('data-show').split(' ').indexOf(key) === -1;
+    });
+    orgLabel.textContent = cfg ? cfg.org : 'Organisation';
+    orgOpt.hidden = !!(cfg && cfg.orgRequired);
+    orgInput.required = !!(cfg && cfg.orgRequired);
+    if (!orgInput.required) showError('err-org', false);
+    orgErr.textContent = 'Enter your ' + (cfg ? cfg.org.toLowerCase() : 'organisation') + '.';
+    msg.placeholder = cfg ? cfg.prompt : 'How can we help?';
+    readers.forEach(function (li) {
+      li.classList.toggle('owner', !!key && li.getAttribute('data-owns').split(' ').indexOf(key) !== -1);
+    });
+    if (key) showError('err-type', false);
+  }
+
+  function selectType(key) {
+    var r = form.querySelector('input[data-type="' + key + '"]');
+    if (r) { r.checked = true; applyType(); }
+  }
+
+  form.addEventListener('change', function (e) {
+    if (e.target.name === 'Enquiry type') applyType();
+  });
+  document.querySelectorAll('[data-enquiry]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      if (!sent.hidden) reset();
+      selectType(a.getAttribute('data-enquiry'));
+    });
+  });
+
+  function showError(id, on) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.hidden = !on;
+    var field = form.querySelector('[data-err="' + id + '"]');
+    if (!field) return;
+    if (on) { field.setAttribute('aria-describedby', id); field.setAttribute('aria-invalid', 'true'); }
+    else { field.removeAttribute('aria-describedby'); field.removeAttribute('aria-invalid'); }
+  }
+
+  var EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[^\s@.]{2,}$/;
+  function fieldOk(input) {
+    var v = input.value.trim();
+    if (input.required && v === '') return false;
+    if (input.type === 'email' && v !== '' && !EMAIL_RE.test(v)) return false;
+    return input.checkValidity();
+  }
+
+  var COMMON = ['gmail.com', 'outlook.com', 'hotmail.com', 'yahoo.com', 'icloud.com', 'bigpond.com', 'optusnet.com.au', 'protonmail.com'];
+  var REAL = ['ymail.com', 'mail.com', 'gmx.com', 'gmx.net', 'aol.com', 'msn.com', 'live.com', 'me.com', 'fastmail.com', 'zoho.com', 'yandex.com', 'hey.com', 'outlook.com.au', 'hotmail.com.au', 'yahoo.com.au', 'bigpond.net.au'];
+  function distance(a, b) {
+    var d = [], i, k;
+    for (i = 0; i <= a.length; i++) d[i] = [i];
+    for (k = 0; k <= b.length; k++) d[0][k] = k;
+    for (i = 1; i <= a.length; i++) for (k = 1; k <= b.length; k++)
+      d[i][k] = Math.min(d[i - 1][k] + 1, d[i][k - 1] + 1, d[i - 1][k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  function suggestEmail() {
+    var v = emailInput.value.trim(), at = v.lastIndexOf('@');
+    emailHint.hidden = true;
+    if (at < 1) return;
+    var domain = v.slice(at + 1).toLowerCase();
+    if (!domain || COMMON.indexOf(domain) !== -1 || REAL.indexOf(domain) !== -1 || domain.split('.')[0].length < 5) return;
+    var best = null;
+    COMMON.forEach(function (c) { var dd = distance(domain, c); if (dd > 0 && dd <= 2 && (!best || dd < best.d)) best = { c: c, d: dd }; });
+    if (!best) return;
+    var fixed = v.slice(0, at + 1) + best.c;
+    emailHint.innerHTML = '';
+    emailHint.appendChild(document.createTextNode('Did you mean ' + fixed + '? '));
+    var use = document.createElement('button');
+    use.type = 'button'; use.className = 'text-btn'; use.textContent = 'Use this';
+    use.addEventListener('click', function () { emailInput.value = fixed; emailHint.hidden = true; saveDraft(); emailInput.focus(); });
+    emailHint.appendChild(use);
+    emailHint.hidden = false;
+  }
+  emailInput.addEventListener('blur', suggestEmail);
+
+  /* Keep a draft through a refresh or an accidental reload (this tab only) */
+  function saveDraft() {
+    try {
+      var d = {};
+      Array.prototype.forEach.call(form.elements, function (el) {
+        if (!el.name || el.type === 'hidden' || el.name === 'botcheck' || el.type === 'submit') return;
+        if (el.type === 'radio') { if (el.checked) d[el.name] = el.value; }
+        else if (el.type === 'checkbox') { if (el.checked) (d[el.name] = d[el.name] || []).push(el.value); }
+        else d[el.name] = el.value;
+      });
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    } catch (e) {}
+  }
+  function clearDraft() { try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+  function restoreDraft() {
+    var d;
+    try { d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { d = null; }
+    if (!d) return;
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (!el.name || !(el.name in d) || el.type === 'hidden' || el.name === 'botcheck') return;
+      if (el.type === 'radio') el.checked = el.value === d[el.name];
+      else if (el.type === 'checkbox') el.checked = d[el.name].indexOf(el.value) !== -1;
+      else el.value = d[el.name];
+    });
+  }
+  form.addEventListener('input', saveDraft);
+  form.addEventListener('change', saveDraft);
+
+  function validate() {
+    var first = null;
+    var typeOk = !!currentType();
+    showError('err-type', !typeOk);
+    if (!typeOk) first = form.querySelector('input[name="Enquiry type"]');
+    [['f-name', 'err-name'], ['f-email', 'err-email'], ['f-org', 'err-org'], ['f-msg', 'err-msg']].forEach(function (pair) {
+      var input = document.getElementById(pair[0]);
+      if (input.type === 'email') input.value = input.value.trim();
+      var bad = !fieldOk(input);
+      showError(pair[1], bad);
+      if (bad && !first) first = input;
+    });
+    if (first) {
+      first.focus({ preventScroll: true });
+      var target = first.type === 'radio' ? document.getElementById('enq-types') : first.closest('.field');
+      var msgEl = first.type === 'radio' ? document.getElementById('err-type') : target.querySelector('.err:not([hidden])') || target;
+      var y = target.getBoundingClientRect().top + window.scrollY - 96;
+      var msgBottom = msgEl.getBoundingClientRect().bottom + window.scrollY;
+      if (msgBottom - y > window.innerHeight - 24) y = msgBottom - window.innerHeight + 24;
+      window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    return !first;
+  }
+
+  // Clear a field's error as soon as it is fixed
+  form.addEventListener('input', function (e) {
+    var id = e.target.getAttribute('data-err');
+    if (id && e.target.getAttribute('aria-invalid') === 'true' && fieldOk(e.target)) showError(id, false);
+  });
+
+  function makeRef() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+    var buf = new Uint8Array(4);
+    (window.crypto || window.msCrypto).getRandomValues(buf);
+    for (var i = 0; i < 4; i++) out += chars[buf[i] % chars.length];
+    var d = new Date();
+    return 'NM-' + String(d.getFullYear()).slice(2) + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + out;
+  }
+
+  function val(name) { var el = form.elements[name]; return el ? String(el.value || '').trim() : ''; }
+
+  var SENT_KEY = 'nanomed-enquiry-sent';
+  function showSent(data, cfg, quiet) {
+    try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ at: Date.now(), data: data, type: currentType() })); } catch (e) {}
+    sent.querySelector('.ref').textContent = data.Reference;
+    sent.querySelector('.owner-line').textContent = cfg.first + ' will reply to ' + data.email + '. We aim to reply within two business days.';
+    var dl = sent.querySelector('.enq-summary');
+    dl.innerHTML = '';
+    [['Enquiry', data['Enquiry type']], ['Programmes', data['Programmes of interest']], [cfg.org, data[cfg.org]], ['Message', data.message]].forEach(function (row) {
+      if (!row[1]) return;
+      var div = document.createElement('div');
+      var dt = document.createElement('dt'); dt.textContent = row[0];
+      var dd = document.createElement('dd'); dd.textContent = row[1];
+      div.appendChild(dt); div.appendChild(dd); dl.appendChild(div);
+    });
+    form.hidden = true;
+    sent.hidden = false;
+    if (quiet) return;
+    sent.focus({ preventScroll: true });
+    var top = sent.getBoundingClientRect().top + window.scrollY - 110;
+    if (window.scrollY > top) window.scrollTo({ top: top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  function reset() {
+    clearDraft();
+    try { sessionStorage.removeItem(SENT_KEY); } catch (e) {}
+    form.reset();
+    emailHint.hidden = true;
+    applyType();
+    sent.hidden = true;
+    form.hidden = false;
+  }
+  sent.querySelector('.enq-again').addEventListener('click', function () {
+    reset();
+    var first = form.querySelector('input[name="Enquiry type"]');
+    if (first) first.focus();
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    errBox.hidden = true;
+    if (!validate()) return;
+    var key = currentType();
+    var cfg = TYPES[key];
+    var ref = makeRef();
+    var programmes = Array.prototype.map.call(form.querySelectorAll('input[name="Programmes of interest"]:checked'), function (c) { return c.value; }).join('; ');
+    var org = val('Organisation');
+    var name = val('name');
+    var data = {
+      access_key: val('access_key'),
+      subject: cfg.subject + ' ' + ref + ': ' + name + (org ? ', ' + org : ''),
+      from_name: 'NanoMed website',
+      replyto: val('email'),
+      'Reply owner': cfg.owner,
+      'Reference': ref,
+      'Enquiry type': form.querySelector('input[name="Enquiry type"]:checked').value,
+      'name': name,
+      'email': val('email')
+    };
+    if (org) data[cfg.org] = org;
+    if (val('Role')) data['Role'] = val('Role');
+    if (key === 'partnering' && programmes) data['Programmes of interest'] = programmes;
+    data['message'] = val('message');
+
+    // Spam trap: bots tick the hidden box. Pretend it worked and send nothing.
+    if (form.elements.botcheck.checked) { showSent(data, cfg); clearDraft(); form.reset(); applyType(); return; }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Sending\u2026';
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
+    fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(data),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      return r.json().then(function (j) { return r.ok && j && j.success; });
+    }).then(function (ok) {
+      if (ok) { showSent(data, cfg); clearDraft(); form.reset(); applyType(); emailHint.hidden = true; } else throw new Error('not sent');
+    }).catch(function (err) {
+      errBox.innerHTML = '';
+      var msgText = (err && err.name === 'AbortError')
+        ? 'We couldn\u2019t confirm your enquiry was sent. Please email '
+        : 'Your enquiry couldn\u2019t be sent. Check your connection and try again, or email ';
+      errBox.appendChild(document.createTextNode(msgText));
+      var a = document.createElement('a'); a.href = 'mailto:info@nanomed.com.au'; a.textContent = 'info@nanomed.com.au';
+      errBox.appendChild(a); errBox.appendChild(document.createTextNode('.'));
+      errBox.hidden = false;
+    }).then(function () {
+      clearTimeout(timer);
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Send enquiry';
+      if (!errBox.hidden) {
+        submitBtn.focus({ preventScroll: true });
+        var r = errBox.getBoundingClientRect();
+        if (r.bottom > window.innerHeight - 16 || r.top < 80) window.scrollBy({ top: r.bottom - window.innerHeight + 32, behavior: reduce ? 'auto' : 'smooth' });
+      }
+    });
+  });
+
+  restoreDraft();
+  applyType();
+  (function restoreSent() {
+    var s;
+    try { s = JSON.parse(sessionStorage.getItem(SENT_KEY) || 'null'); } catch (e) { s = null; }
+    if (!s || !TYPES[s.type] || Date.now() - s.at > 30 * 60 * 1000) return;
+    showSent(s.data, TYPES[s.type], true);
+  })();
+  window.addEventListener('pageshow', function () { applyType(); });
+  window.addEventListener('load', function () { applyType(); });
 })();

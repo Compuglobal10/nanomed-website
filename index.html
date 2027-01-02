@@ -8,7 +8,7 @@
 <meta property="og:title" content="NanoMed | Lipid prodrug nanomedicines for cancer">
 <meta property="og:description" content="Self-assembling lipid prodrug nanoparticles for targeted cancer therapy. Built on more than a decade of CSIRO research, with granted patents in the US, Europe, Australia, China and Japan.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="assets/micrograph.jpg">
+<meta property="og:image" content="https://nanomed.com.au/assets/micrograph.jpg">
 <meta name="theme-color" content="#15143a">
 <link rel="icon" href="assets/favicon.ico" sizes="48x48">
 <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
@@ -45,7 +45,7 @@
         <h1 id="hero-title">Self-assembling lipid prodrugs for targeted cancer therapy</h1>
         <p class="lede">NanoMed links established cancer drugs to lipids so they assemble themselves into nanoparticles. The drug stays inactive and protected in the bloodstream, collects in tumours, and is released inside cancer cells. Our lead programme is a gemcitabine nanomedicine for pancreatic cancer.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#partnering">Discuss partnering</a>
+          <a class="btn btn-primary" href="#contact" data-enquiry="partnering">Discuss partnering</a>
           <a class="hero-link" href="#technology">Read how it works</a>
         </div>
         <p class="credentials">Built on more than a decade of research at CSIRO. Granted patents in the US, Europe, Australia, China and Japan.</p>
@@ -245,7 +245,7 @@
       <p>We welcome discussions with companies that share our ambition for the platform, and we are open to the structure that best advances it, whether acquisition, licensing or co-development.</p>
       <div class="contact-card">
         <p>Partnering enquiries are handled by Dr Minoo Moghaddam, Co-founder and Co-CEO.</p>
-        <a class="btn btn-primary" href="mailto:info@nanomed.com.au?subject=Partnering%20enquiry">Email info@nanomed.com.au</a>
+        <a class="btn btn-primary" href="#contact" data-enquiry="partnering">Start a partnering enquiry</a>
       </div>
     </div>
     <div>
@@ -397,7 +397,7 @@
     <div class="pub-group">
       <h3>Imaging agents</h3>
       <details class="more">
-        <summary>Show 8 publications on MRI contrast agents</summary>
+        <summary><span class="when-closed">Show 8 publications on MRI contrast agents</span><span class="when-open">Hide the MRI contrast agent publications</span></summary>
         <ul class="pubs">
 <li><span class="yr">2017</span><div><a class="title" href="https://doi.org/10.1039/C6NJ03934K" rel="noopener">Towards advanced paramagnetic nanoassemblies of highly ordered interior nanostructures as potential MRI contrast agents</a><span class="authors">Gupta A, de Campo L, Waddington LJ, Knott RB, Hwang D, Kirby N, Price WS, Moghaddam MJ</span><span class="src"><em>New Journal of Chemistry 41(7): 2735&ndash;2744</em></span></div></li>
 <li><span class="yr">2015</span><div><a class="title" href="https://doi.org/10.1002/chem.201501905" rel="noopener">Gd-DTPA-dopamine-bisphytanyl amphiphile: synthesis, characterisation and relaxation parameters of the nanoassemblies and their potential as MRI contrast agents</a><span class="authors">Gupta A, Willis SA, Waddington LJ, Stait-Gardner T, de Campo L, Hwang DW, Price WS, Moghaddam MJ</span><span class="src"><em>Chemistry: A European Journal 21(40): 13950&ndash;13960</em></span></div></li>
@@ -414,16 +414,99 @@
 </section>
 
 <section class="section" id="contact" aria-labelledby="contact-title">
-  <div class="wrap contact-grid">
-    <div>
+  <div class="wrap">
+    <div class="contact-head">
       <h2 id="contact-title">Contact</h2>
-      <p class="lede" style="margin-top:1.25rem">For partnering, research collaboration or general enquiries, get in touch by email or phone.</p>
+      <p class="lede">Enquiries go straight to NanoMed&rsquo;s founders and scientists.</p>
     </div>
-    <dl class="contact-list">
-      <div><dt>Email</dt><dd><a href="mailto:info@nanomed.com.au">info@nanomed.com.au</a></dd></div>
-      <div><dt>Phone</dt><dd><a href="tel:+61294186050">+61 2 9418 6050</a></dd></div>
-      <div><dt>Address</dt><dd>Unit 3, 11&ndash;13 Orion Road<br>Lane Cove West Business Park<br>Lane Cove West NSW 2066<br>Australia</dd></div>
-    </dl>
+    <div class="enquiry-grid">
+      <div class="enquiry-main">
+        <form class="enquiry" id="enquiry" action="https://api.web3forms.com/submit" method="POST">
+          <input type="hidden" name="access_key" value="WEB3FORMS_ACCESS_KEY">
+          <input type="hidden" name="subject" value="New enquiry from nanomed.com.au">
+          <input type="hidden" name="from_name" value="NanoMed website">
+          <input class="hp" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+          <fieldset class="enq-types" id="enq-types" data-err="err-type">
+            <legend>What is your enquiry about?</legend>
+            <label class="enq-type"><input type="radio" name="Enquiry type" value="Partnering or licensing" data-type="partnering" required><span class="mark" aria-hidden="true"></span><span class="t">Partnering or licensing</span><span class="d">Licensing, co-development or acquisition</span></label>
+            <label class="enq-type"><input type="radio" name="Enquiry type" value="Research collaboration" data-type="research" required><span class="mark" aria-hidden="true"></span><span class="t">Research collaboration</span><span class="d">Academic, clinical or industry research</span></label>
+            <label class="enq-type"><input type="radio" name="Enquiry type" value="Investment" data-type="investment" required><span class="mark" aria-hidden="true"></span><span class="t">Investment</span><span class="d">Investing in NanoMed</span></label>
+            <label class="enq-type"><input type="radio" name="Enquiry type" value="Media" data-type="media" required><span class="mark" aria-hidden="true"></span><span class="t">Media</span><span class="d">Press and interview requests</span></label>
+            <label class="enq-type"><input type="radio" name="Enquiry type" value="Something else" data-type="other" required><span class="mark" aria-hidden="true"></span><span class="t">Something else</span><span class="d">Anything not covered above</span></label>
+            <p class="err" id="err-type" role="alert" hidden>Choose what your enquiry is about.</p>
+          </fieldset>
+
+          <fieldset class="enq-programmes" data-show="partnering">
+            <legend>Programmes of interest <span class="opt">(optional, choose any)</span></legend>
+            <div class="chips">
+              <label class="chip"><input type="checkbox" name="Programmes of interest" value="Gemcitabine, pancreatic cancer"><span>Gemcitabine, pancreatic cancer</span></label>
+              <label class="chip"><input type="checkbox" name="Programmes of interest" value="Platinum prodrugs"><span>Platinum prodrugs</span></label>
+              <label class="chip"><input type="checkbox" name="Programmes of interest" value="The platform applied to another drug"><span>The platform applied to another drug</span></label>
+              <label class="chip"><input type="checkbox" name="Programmes of interest" value="Imaging agents"><span>Imaging agents</span></label>
+            </div>
+          </fieldset>
+
+          <div class="enq-fields">
+            <div class="field">
+              <label for="f-name">Name</label>
+              <input id="f-name" name="name" type="text" autocomplete="name" maxlength="120" required data-err="err-name">
+              <p class="err" id="err-name" hidden>Enter your name.</p>
+            </div>
+            <div class="field">
+              <label for="f-email">Work email</label>
+              <input id="f-email" name="email" type="email" autocomplete="email" maxlength="254" required data-err="err-email">
+              <p class="err" id="err-email" hidden>Enter an email address, like name@company.com.</p>
+              <p class="email-hint" id="email-hint" aria-live="polite" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-org"><span class="org-label">Organisation</span> <span class="opt org-opt">(optional)</span></label>
+              <input id="f-org" name="Organisation" type="text" autocomplete="organization" maxlength="150" data-err="err-org">
+              <p class="err" id="err-org" hidden>Enter your organisation.</p>
+            </div>
+            <div class="field">
+              <label for="f-role">Role <span class="opt">(optional)</span></label>
+              <input id="f-role" name="Role" type="text" autocomplete="organization-title" maxlength="120">
+            </div>
+            <div class="field field-wide">
+              <label for="f-msg">Message</label>
+              <textarea id="f-msg" name="message" rows="6" maxlength="5000" required data-err="err-msg" placeholder="How can we help?"></textarea>
+              <p class="err" id="err-msg" hidden>Add a short message.</p>
+            </div>
+          </div>
+
+          <div class="enq-submit">
+            <button class="btn btn-primary" type="submit">Send enquiry</button>
+            <p class="fine">We use your details only to reply to your enquiry. We never add you to a mailing list.</p>
+          </div>
+          <p class="enq-error" id="enq-error" role="alert" hidden>Your enquiry couldn&rsquo;t be sent. Check your connection and try again, or email <a href="mailto:info@nanomed.com.au">info@nanomed.com.au</a>.</p>
+        </form>
+
+        <div class="enq-sent" id="enq-sent" tabindex="-1" hidden>
+          <h3>Enquiry sent</h3>
+          <p class="enq-sent-lede">Your reference is <strong class="ref"></strong>. <span class="owner-line"></span></p>
+          <p class="fine">Note your reference. You won&rsquo;t receive a separate confirmation email.</p>
+          <dl class="enq-summary"></dl>
+          <button type="button" class="text-btn enq-again">Send another enquiry</button>
+        </div>
+      </div>
+
+      <aside class="readers" aria-labelledby="readers-title">
+        <h3 id="readers-title">Who reads your enquiry</h3>
+        <ul class="reader-list">
+          <li data-owns="partnering media other"><img src="assets/team/dr-minoo-moghaddam.jpg" alt="" width="56" height="56" loading="lazy"><div><span class="rn">Dr Minoo Moghaddam</span><span class="rr">Co-founder and Co-CEO</span><span class="replies">Replies to this enquiry</span></div></li>
+          <li data-owns="research"><img src="assets/team/professor-ross-smith.jpg" alt="" width="56" height="56" loading="lazy"><div><span class="rn">Professor Ross Smith</span><span class="rr">Co-founder and Co-CEO</span><span class="replies">Replies to this enquiry</span></div></li>
+          <li data-owns="investment"><img src="assets/team/ariya-iwato.jpg" alt="" width="56" height="56" loading="lazy"><div><span class="rn">Ariya Iwato</span><span class="rr">Chief Financial Officer</span><span class="replies">Replies to this enquiry</span></div></li>
+          <li data-owns=""><img src="assets/team/atsushi-iwato.jpg" alt="" width="56" height="56" loading="lazy"><div><span class="rn">Atsushi Iwato</span><span class="rr">Director</span><span class="replies">Replies to this enquiry</span></div></li>
+        </ul>
+        <p class="reply-promise">We aim to reply within two business days.</p>
+        <dl class="contact-list">
+          <div><dt>Email</dt><dd><a href="mailto:info@nanomed.com.au">info@nanomed.com.au</a></dd></div>
+          <div><dt>Phone</dt><dd><a href="tel:+61294186050">+61 2 9418 6050</a></dd></div>
+          <div><dt>Address</dt><dd>Unit 3, 11&ndash;13 Orion Road<br>Lane Cove West Business Park<br>Lane Cove West NSW 2066<br>Australia</dd></div>
+        </dl>
+      </aside>
+    </div>
   </div>
 </section>
 
@@ -432,7 +515,7 @@
 <footer class="site-footer">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="NanoMed, back to top"><img src="assets/logo.png" alt="NanoMed" width="84" height="40"></a>
-    <span>&copy; 2026 NanoMed Pty Ltd<br>Unit 3, 11&ndash;13 Orion Road, Lane Cove West NSW 2066</span>
+    <span>&copy; 2027 NanoMed Pty Ltd<br>Unit 3, 11&ndash;13 Orion Road, Lane Cove West NSW 2066</span>
   </div>
 </footer>
 
